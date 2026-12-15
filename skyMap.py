@@ -94,9 +94,9 @@ utc_dt = local_dt.astimezone(utc)
 #   Load celestial data
 # -------------------------------
 # de421 shows position of earth and sun in space
-eph = load('skydata/de421.bsp')
+eph = load('C:/Users/GTH025/Documents/star_visibility/skydata/de421.bsp')
 
-with open('skydata/hip_main.dat', 'rb') as f:
+with open('C:/Users/GTH025/Documents/star_visibility/skydata/hip_main.dat', 'rb') as f:
     stars = hipparcos.load_dataframe(f)
 
 printstars = False

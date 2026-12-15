@@ -1,3 +1,4 @@
+#%% Visibility
 import os
 import warnings
 
@@ -138,6 +139,7 @@ if plotnow:
     ax.axvline(dt(now), color='cyan', linestyle='dashed')
     ax.annotate(hhmm(now), (dt(now - 17 * u.min), text_y), color='cyan', rotation=90,
                 fontsize=8, fontweight='bold')
+
 
 # telescope limits
 lab_x = (tw['astronomical'][1] or sunrise) + 6 * u.min
