@@ -140,6 +140,7 @@ if plotnow:
     ax.annotate(hhmm(now), (dt(now - 17 * u.min), text_y), color='cyan', rotation=90,
                 fontsize=8, fontweight='bold')
 
+print('poo')
 
 # telescope limits
 lab_x = (tw['astronomical'][1] or sunrise) + 6 * u.min
