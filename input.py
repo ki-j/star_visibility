@@ -15,11 +15,9 @@ from astropy.coordinates import SkyCoord, EarthLocation, get_body
 #   - Telescope : choose a telescope from the list below and set its value to True to plot its shutter limits (or add them yourself)
 
 
-
-
-# LOCATION
-# --------
-
+# -------------------------------
+#   LOCATION
+# -------------------------------
 def todeg(h, m, s):
     """ Convert from sexagesimal to degrees. Use for the inputs below. """
     return h+m/60+s/3600
@@ -30,31 +28,22 @@ longitude = None # in degrees (float)
 elevation = None # in metres (float)
 observatory = 'Roque de los Muchachos' # e.g. 'Roque de los Muchachos' (string)
 
-
 # UBO
-# observatory = None
-# def todeg(h, m, s):
-#     return h+m/60+s/3600
+def todeg(h, m, s):
+    return h+m/60+s/3600
 # latitude = todeg(52, 23, 14.8)
 # longitude = todeg(1, 56, 39.1)
 # elevation = 187.7
 
 
-
-
-# OBSERVING DATE
-# --------------
-
-# Observing_Date = 'now' # enter a date (YYYY-MM-DD) or the string 'now'
-Observing_Date = '2026-05-22' # enter a date (YYYY-MM-DD) or the string 'now'
-    
-
+# -------------------------------
+#   OBSERVING DATE
+# -------------------------------
+Observing_Date = '2026-06-09 12:00' # enter a date (YYYY-MM-DD) or the string 'now'
     
 
 # TARGET(S)
 # ---------
-
-# test stars
 starname = ['Vega', 'V1315 Aquilae', 'LAMOST J035913.61+405035.0'] # enter star name(s) into this list (e.g. 'Vega')
 RA = ["18h36m56.33635s", "19h13m54.5308677240s", "03h59m13.626515992s"] # enter right ascension value(s) here in the form 'XXhXXmXX.XXXs'
 DEC = ["+38d47m01.2802s", "+12d18m03.239745228s", "+40d50m35.095271748s"] # enter declination value(s) here in the form 'XXdXXmXX.XXXs'
@@ -64,14 +53,26 @@ DEC = ["+38d47m01.2802s", "+12d18m03.239745228s", "+40d50m35.095271748s"] # ente
 # RA = ["14h14m00s"]
 # DEC = ["78d42m00s"]
 
+# Comet 02/11/2026 161P/hartley-IRAS
+# starname = ["Comet 161P hartley-IRAS"]
+# RA = ["19h51m44s"]
+# DEC = ["14d18m27s"]
 
+# starname = ["2024_T5_ATLAS"]
+# RA = ["05h44m29s"]
+# DEC = ["-13d33m25s"]
 
+# betelgeuse
+# starname = ["Betelgeuse"]
+# RA = ["05h55m10.30536s"]
+# DEC = ["07d24m25.4304s"]
 
 # TELESCOPE
 # ---------
-
+none = False
 INT = False
 TNG = True
+UBO = False
 
 
 ###############################################################

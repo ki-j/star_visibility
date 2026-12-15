@@ -1,370 +1,175 @@
-# imports
-import sys
-import numpy as np
-from matplotlib import pyplot as plt
-
-from astropy.time import Time
-from astropy import units as u
-from astropy import constants as const
-from astropy.visualization import time_support, quantity_support
-quantity_support()
-time_support()
-from astropy.coordinates import SkyCoord, EarthLocation, get_body
-
-from helper_functions import whatsGoingOnTonight, hourText, find_moondist
-
+import os
 import warnings
-warnings.filterwarnings('ignore')
-### INPUTS #################################################
 
-# read in from input.py
-exec(open("input.py").read())
+import numpy as np
+import matplotlib.dates as mdates
+from matplotlib import pyplot as plt
+from astropy import units as u
+from astropy.time import Time
+from astropy.coordinates import SkyCoord, EarthLocation
+from astropy.utils.exceptions import AstropyWarning
 
-### LOCATION
+import input as cfg # import the inputs from input.py
+from helper_functions import compute_night, hhmm
 
-if type(latitude) == float: # choose if the user has input a location name or coordinates
-    location = EarthLocation(lat=latitude*u.deg, lon=longitude*u.deg, height=elevation*u.m)
-if latitude == None and observatory == None:
-    raise ValueError("Please input a location in input.py. You can input a latitude, longitude, and elevation, or the name of an observatory (see astropy.coordinates.EarthLocation.of_site)")
-if type(observatory) == str:
-    location = EarthLocation.of_site(observatory)
+warnings.simplefilter('ignore', AstropyWarning)  # don't silence *all* warnings
+
+# convert times to datetimes
+def dt(t):
+    """astropy Time -> UTC datetime(s) for matplotlib (see the axvline/time_support issue)"""
+    return t.utc.to_datetime()
 
 
-### OBSERVING DATE
-    
-now = Time(Time.now(), location=location, format='iso', scale='utc')
-today = Time(now.iso.split()[0], location=location) # <--- if you want to see tonight
-
-if Observing_Date == 'now':
-    if float(now.datetime.hour) > 12.: # because of how the day is defined. Sunset is the date - 1 day, easier just to add a day now so I did
-        observing_date = today  + 1*u.day # vis today
-    else:
-        observing_date = today
-    plotnow = True
+# -------------------------------
+#   Location
+# -------------------------------
+# if an observatory is given use it, otherwise use the coordinates given
+if cfg.observatory: 
+    location = EarthLocation.of_site(cfg.observatory)
+elif cfg.latitude is not None:
+    location = EarthLocation(lat=cfg.latitude * u.deg, lon=cfg.longitude * u.deg,
+                             height=cfg.elevation * u.m)
 else:
-    obsdate = Time(Observing_Date, location=location, format='iso', scale='utc')
-    observing_date = obsdate + 1*u.day # vis on given date
-    plotnow = False
-
-    
-### TARGET(S)
-
-targets = []
-for i in range(len(RA)):
-    targets.append(SkyCoord(ra=RA[i], dec=DEC[i], frame="icrs"))
-
-# vega = SkyCoord(ra="18h36m56.33635s", dec="+38d47m01.2802s", frame="icrs")
-# V1315aql = SkyCoord(ra="19h13m54.5308677240s", dec="+12d18m03.239745228s", frame="icrs")
-# LAMOST0359 = SkyCoord(ra="03h59m13.626515992s", dec="+40d50m35.095271748s", frame="icrs")
+    raise ValueError("Set either 'observatory' or latitude/longitude/elevation in input.py")
 
 
-# # ADD TO LISTS HERE ALSO
-# targets = [vega, V1315aql, LAMOST0359]
-# starname = ['vega', 'V1315aql', 'LAMOST0359']
-
-# TELESCOPE
-
-if INT:
-    lower_shutter = 33 # degrees height
-    lower_limit = 20 # degrees height
-    dead_zone = None
-    telescope = 'INT (2.5 m)'
-
-if TNG:
-    lower_shutter = None
-    lower_limit = 14 # degrees height
-    dead_zone = 89 # cannot track within 1 deg of zenith
-    telescope = 'TNG (3.58 m)'
-
-# SUN AND MOON
-sun = get_body('sun', observing_date)
-moon = get_body('moon', observing_date)
-
-###############################################################
-
-
-### UNITS #####################################################
-
-deg = u.degree
-m = u.meter
-
-###############################################################
-
-
-### RUN STARALT ###############################################
-
-# calculate all stuff for moon
-night_moon, altitudes_moon, azimuths_moon, sunriseset_moon, twlt_moon, trans_moon, midnight_moon = whatsGoingOnTonight(location, observing_date, moon)
-
-
-# calculate all stuff for target(s)
-target_list = []
-separations = [] # separation from moon
-
-for target in targets:
-    
-    night, altitudes, azimuths, sunriseset, twlt, trans, midnight = whatsGoingOnTonight(location, observing_date, target)
-    target_list.append([night, altitudes])
-    
-    # separation from moon
-    seps_target = []
-    
-    for i in range(len(altitudes)):
-        mn = [altitudes_moon[i], azimuths_moon[i]]
-        targ = [altitudes[i], azimuths[i]]
-        seps_target.append(find_moondist(mn, targ))
-        
-    separations.append(seps_target)
-    
-        
-# night, altitudes, azimuths, sunriseset, twlt, trans, midnight = whatsGoingOnTonight(location, observing_date, targets[0])
-night = target_list[0][0] # array of times for the night
-
-
-# create the plot
-fig, ax = plt.subplots(figsize=[20, 12])
-
-
-textHeight = 65 # the bottom of the annotation text (in degrees of altitude)
-
-# SUNRISE AND SUNSET
-backColour = '#000510'
-
-# sunrise
-ax.vlines(sunriseset[0], 0, 90, 
-          color='red', 
-          linestyle='dashed', 
-          alpha=0.75
-         ) # line showing sunset
-
-ax.annotate(f'Sunset: {hourText(sunriseset[0])}', 
-            (sunriseset[0] + 0.0075*u.d, textHeight), 
-            color='red', 
-            rotation=90, 
-            fontsize=8, 
-            fontweight='bold'
-           )
-
-
-# sunset
-ax.vlines(sunriseset[1], 0, 90, 
-          color='red', 
-          linestyle='dashed', 
-          alpha=0.75
-         ) # line showing sunrise
-
-ax.annotate(f'Sunrise: {hourText(sunriseset[1])}', 
-            (sunriseset[1] - 0.012*u.d, textHeight), 
-            color='red', 
-            rotation=90, 
-            fontsize=8, 
-            fontweight='bold'
-           )
-
-# fill
-ax.fill_between(np.linspace(sunriseset[0], sunriseset[1]), 0, 90, 
-                color=backColour, 
-                alpha=0.4
-               ) # darken
-
-
-
-
-# TWILIGHT
-# civil
-ax.fill_between(np.linspace(twlt[0][0], twlt[0][1]), 0, 90, 
-                color=backColour, 
-                alpha=0.5
-               )
-
-ax.annotate(f'Civil: {hourText(twlt[0][0])}', 
-            (twlt[0][0] - 0.012*u.d, textHeight), 
-            color='k', 
-            rotation=90, 
-            fontsize=8, 
-            fontweight='bold'
-           )
-
-ax.annotate(f'Civil: {hourText(twlt[0][1])}', 
-            (twlt[0][1] + 0.0075*u.d, textHeight), 
-            color='k', 
-            rotation=90, 
-            fontsize=8, 
-            fontweight='bold'
-           )
-
-
-# nauticle
-ax.fill_between(np.linspace(twlt[1][0], twlt[1][1]), 0, 90, 
-                color=backColour, 
-                alpha=0.5
-               )
-
-ax.annotate(f'Nauticle: {hourText(twlt[1][0])}', 
-            (twlt[1][0] - 0.012*u.d, textHeight), 
-            color='#909090', 
-            rotation=90, 
-            fontsize=8, 
-            fontweight='bold'
-           )
-
-ax.annotate(f'Nauticle: {hourText(twlt[1][1])}', 
-            (twlt[1][1] + 0.0075*u.d, textHeight), 
-            color='#909090', 
-            rotation=90, 
-            fontsize=8, 
-            fontweight='bold'
-           )
-
-
-# astronomical
-try:
-    ax.fill_between(np.linspace(twlt[2][0], twlt[2][1]), 0, 90, 
-                    color=backColour, 
-                    alpha=0.5
-                   )
-    
-    ax.annotate(f'Astronomical: {hourText(twlt[2][0])}', 
-                (twlt[2][0] - 0.012*u.d, textHeight), 
-                color='white', 
-                alpha=0.7, 
-                rotation=90, 
-                fontsize=8, 
-                fontweight='bold'
-               )
-    
-    ax.annotate(f'Astronomical: {hourText(twlt[2][1])}', 
-                (twlt[2][1] + 0.0075*u.d, textHeight), 
-                color='white', 
-                alpha=0.7, 
-                rotation=90, 
-                fontsize=8, 
-                fontweight='bold'
-               )
-except:
-    pass
-    
-
-# ALTITUDE & MOON SEPARATION
-
-colours = ['#005F73', '#0A9396', '#94D2BD', '#E9D8A6', '#EE9B00', '#CA6702', '#BB3E03', '#AE2012'] # ignore this if you want lol
-# colours = ['#D8F3DC', '#B7E4C7', '#95D5B2', '#74C69D', '#52B788', '#40916C', '#2D6A4F', '#1B4332'] # green palette
-
-for i in range(len(target_list)):
-    times = target_list[i][0]
-    alts = target_list[i][1]
-    ax.plot(times, alts, alpha=0.75, color=colours[-i], label=starname[i])
-   
-    for k in range(15): # annotate the moon separations
-        index = int(k/15 * len(times)) # split times into 15 equal points
-        ax.annotate(f"{separations[i][index]:.0f}", (times[index], alts[index]), fontsize=10, color=colours[-i])
-
-ax.plot(night_moon, altitudes_moon, color='grey', linestyle='dashed', alpha=0.75)
-
-# vertical 'now' line
+# -------------------------------
+#   Observing date
+# -------------------------------
+# 'now' -> tonight if it's after local mean noon, otherwise last night if 'now' is in the morning
+now = Time.now()
+plotnow = cfg.Observing_Date == 'now'
 if plotnow:
-    ax.vlines(now, 0, 90,
-             color='cyan',
-             linestyle='dashed',
-             alpha=1.
-                 ) # plot vertical 'now' line
-
-    ax.annotate(f'{hourText(now)}', 
-            (now - 0.012*u.d, textHeight), 
-            color='cyan', 
-            rotation=90, 
-            fontsize=8, 
-            fontweight='bold'
-           ) # annotate now line
-
-
-# LIMITS, LABELS & TITLE
-ax.set_title(fr'{night[0].to_string().split()[0]} $|$ lat={location.lat:.2f} long={location.lon:.2f} elev={location.height:.0f} $|$ telescope = {telescope}', fontsize=14)
-
-labels = []
-tickvals = []
-for i in range(len(night)-1):
-    if night[i].datetime.hour < night[i+1].datetime.hour or night[i].datetime.hour > night[i+1].datetime.hour:
-        labels.append(night[i].datetime.hour)
-        tickvals.append(night[i]-1*u.hour)
-
-ax.set_xticks(ticks=Time(tickvals))
-ax.set_xticklabels(labels)
-
-ax.set_xlabel('Time (UTC)', fontsize=14)
-ax.set_ylim(0, 90), ax.set_ylabel('Altitude (degrees)', fontsize=14)
-
-if Observing_Date == 'now':
-    if now < sunriseset[0]:
-        xlim = [now-0.75*u.hour, sunriseset[-1]+0.75*u.hour]
-        ax.set_xlim(xlim[0], xlim[1])
-    elif now > sunriseset[-1]:
-        xlim = [sunriseset[0]-0.75*u.hour, now+0.75*u.hour]
-        ax.set_xlim(xlim[0], xlim[1])
+    local = now + location.lon.wrap_at(180 * u.deg).hour * u.hour # set the local noon (wrap longitude between -180 and 180 degrees)
+    evening = (local - 12 * u.hour).strftime('%Y-%m-%d') # return the evening as yyyy-mm-dd
+else:
+    if len(str(cfg.Observing_Date)) > 1:
+        evening = cfg.Observing_Date.split(' ')[0]
     else:
-        xlim = [sunriseset[0]-0.75*u.hour, sunriseset[-1]+0.75*u.hour]
-        ax.set_xlim(xlim[0], xlim[1])
-else:
-    xlim = [sunriseset[0]-0.75*u.hour, sunriseset[-1]+0.75*u.hour]
-    ax.set_xlim(xlim[0], xlim[1])
+        evening = cfg.Observing_Date
 
 
-# TELESCOPE LIMITS
-try:
-    # lower shutter limit
-    ax.fill_between(np.linspace(xlim[0], xlim[1]), 0, lower_shutter, 
-                    color='#000000', 
-                    alpha=0.3
-                )
+# -------------------------------
+#   Targets
+# -------------------------------
+targets = SkyCoord(ra=cfg.RA, dec=cfg.DEC, frame='icrs')  # one vector SkyCoord
+names = cfg.starname
 
-    ax.annotate(f'Lower shutter limit', 
-                (twlt[2][1] + 0.1*u.hour, lower_shutter - 1.5), 
-                color='orange', 
-                rotation=0, 
-                fontsize=8, 
-                fontweight='bold'
-            ) # annotate lower shutter line
 
-    # lower telescope limit
-    ax.fill_between(np.linspace(xlim[0], xlim[1]), 0, lower_limit, 
-                    color='#000000', 
-                    alpha=0.3
-                )
+# -------------------------------
+#   Telescope
+# -------------------------------
+# include telescopes and their limits
+TELESCOPES = {
+    'none': dict(name='none', lower_shutter=None, lower_limit=None, dead_zone=None),
+    'INT': dict(name='INT (2.5 m)', lower_shutter=33, lower_limit=20, dead_zone=None),
+    'TNG': dict(name='TNG (3.58 m)', lower_shutter=None, lower_limit=14, dead_zone=89),
+    'UBO': dict(name='UBO (0.40 m)', lower_shutter=None, lower_limit=15, dead_zone=None)
+}
+tel = next((TELESCOPES[k] for k in TELESCOPES if getattr(cfg, k, False)),
+           dict(name='none', lower_shutter=None, lower_limit=None, dead_zone=None))
 
-    ax.annotate(f'Lower telescope limit', 
-                (twlt[2][1] + 0.1*u.hour, lower_limit - 1.5), 
-                color='orange', 
-                rotation=0, 
-                fontsize=8, 
-                fontweight='bold'
-            ) # annotate lower limit line
 
-    # dead zone (e.g. tng altaz limits)
-    ax.fill_between(np.linspace(xlim[0], xlim[1]), dead_zone, 90,
-                    color='#000000', 
-                    alpha=0.3
-                )
+# -------------------------------
+#   Calculate night
+# -------------------------------
+# (optional) pass site weather here in compute_night (e.g. pressure=775*u.hPa, temperature=8*u.deg_C)
+res = compute_night(location, evening, targets)
+sunset, sunrise, tw = res['sunset'], res['sunrise'], res['twilight']
+if sunset is None or sunrise is None:
+    raise RuntimeError("The Sun does not set/rise on this night at this site")
 
-    ax.annotate(f'Dead zone', 
-                (twlt[2][1] + 0.1*u.hour, dead_zone - 0.5), 
-                color='orange', 
-                rotation=0, 
-                fontsize=8, 
-                fontweight='bold'
-            ) # annotate lower limit line
-except:
-    pass
 
-plt.legend()
+# -------------------------------
+#   Create visplot
+# -------------------------------
+fig, ax = plt.subplots(figsize=[20, 12])
+text_y = 65
+back = '#000510'
+xlim = [sunset - 0.75 * u.hour, sunrise + 0.75 * u.hour]
+if plotnow:
+    xlim = [min(xlim[0], now - 0.75 * u.hour), max(xlim[1], now + 0.75 * u.hour)]
 
-### SAVE AND SHOW #############################################
 
-if len(starname) < 4:
-    object_names = '_'.join(starname).replace(' ', '_')
-else:
-    object_names = 'multiple_objects'
+def vline_label(t, label, colour, left, **kw):
+    """ for important times (sunrise/set, twilights, now) plot a vline and annotate """
+    ax.annotate(f'{label}: {hhmm(t)}', (dt(t + (-17 if left else 11) * u.min), text_y),
+                color=colour, rotation=90, fontsize=8, fontweight='bold', **kw)
 
-fig.savefig(f'ims/object_visibility_{night[0].to_string().split()[0]}_{object_names}.pdf', bbox_inches='tight')
-fig.savefig(f'ims/object_visibility_{night[0].to_string().split()[0]}_{object_names}.png', bbox_inches='tight')
 
+# sunrise/set
+for t, lbl, left in [(sunset, 'Sunset', False), (sunrise, 'Sunrise', True)]:
+    ax.axvline(dt(t), color='red', linestyle='dashed', alpha=0.75)
+    vline_label(t, lbl, 'red', left)
+ax.axvspan(dt(sunset), dt(sunrise), color=back, alpha=0.4)
+
+# twilight
+twilights = {'civil': ('k', 1.0), 'nautical': ('#909090', 1.0), 'astronomical': ('white', 0.7)}
+for key, (colour, a) in twilights.items():
+    eve, morn = tw[key]
+    if eve is None or morn is None: # e.g no astro twilight in the british summer
+        print(f"No {key} darkness on this night.")
+        continue
+    ax.axvspan(dt(eve), dt(morn), color=back, alpha=0.5)
+    vline_label(eve, key.capitalize(), colour, True, alpha=a)
+    vline_label(morn, key.capitalize(), colour, False, alpha=a)
+
+# targets + moon separation labels
+colours = ['#005F73', '#0A9396', '#94D2BD', '#E9D8A6', '#EE9B00', '#CA6702', '#BB3E03', '#AE2012']
+times = res['times']
+times_dt = dt(times)  # convert the times to datetimes
+in_view = (times > xlim[0]) & (times < xlim[1]) # can we see the target?
+label_idx = np.nonzero(in_view)[0][::max(1, in_view.sum() // 15)]
+for i, (name, tgt) in enumerate(zip(names, res['targets'])):
+    c = colours[-(i + 1) % len(colours)] # TODO: might need to choose a better colouring scheme
+    # plot target and annotate with moon distance labels
+    ax.plot(times_dt, tgt['alt'], alpha=0.75, color=c, label=name)
+    for j in label_idx:
+        if 0 < tgt['alt'][j] < 90:
+            ax.annotate(f"{tgt['moon_sep'][j]:.0f}", (times_dt[j], tgt['alt'][j]), fontsize=10, color=c)
+    # print the transit time for the target
+    if tgt['transit_time'] is not None:
+        print(f"{name}: transit {hhmm(tgt['transit_time'])}, altitude {tgt['transit_alt']:.1f} deg")
+# add the moon to the plot as a dashed grey line
+ax.plot(times_dt, res['moon_alt'], color='grey', linestyle='dashed', alpha=0.75, label='Moon')
+
+# add a vline for the current time if viewing today's date
+if plotnow:
+    ax.axvline(dt(now), color='cyan', linestyle='dashed')
+    ax.annotate(hhmm(now), (dt(now - 17 * u.min), text_y), color='cyan', rotation=90,
+                fontsize=8, fontweight='bold')
+
+# telescope limits
+lab_x = (tw['astronomical'][1] or sunrise) + 6 * u.min
+# get telescope limits
+for lo, hi, lbl, dy in [(0, tel['lower_shutter'], 'Lower shutter limit', -1.5),
+                        (0, tel['lower_limit'], 'Lower telescope limit', -1.5),
+                        (tel['dead_zone'], 90, 'Dead zone', -0.5)]:
+    # continue if no limits given
+    if lo is None or hi is None:
+        continue
+    # shade in limit zone and annotate
+    ax.axhspan(lo, hi, color='k', alpha=0.3)
+    ax.annotate(lbl, (dt(lab_x), (hi if lo == 0 else lo) + dy), color='orange',
+                fontsize=8, fontweight='bold')
+
+# hourly ticks on the hour in UTC
+ax.xaxis.set_major_locator(mdates.HourLocator())
+ax.xaxis.set_major_formatter(mdates.DateFormatter('%H'))
+ax.set_xlim(dt(xlim[0]), dt(xlim[1]))
+ax.set_ylim(0, 90)
+ax.set_xlabel('Time (UTC)', fontsize=14)
+ax.set_ylabel('Altitude (degrees)', fontsize=14)
+ax.set_title(fr'{evening} $|$ lat={location.lat:.2f} long={location.lon:.2f} '
+             fr'elev={location.height:.0f} $|$ telescope = {tel["name"]}', fontsize=14)
+ax.legend()
+
+
+# -------------------------------
+#   Save visplot
+# -------------------------------
+obj = '_'.join(names).replace(' ', '_') if len(names) < 4 else 'multiple_objects'
+os.makedirs('ims', exist_ok=True) # shove it in a directory '/ims/'
+for ext in ('pdf', 'png'): # save a pdf and png
+    fig.savefig(f'ims/object_visibility_{evening}_{obj}.{ext}', bbox_inches='tight')
 plt.show()
