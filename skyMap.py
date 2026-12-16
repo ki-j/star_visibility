@@ -28,6 +28,10 @@ from matplotlib import cbook
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from matplotlib.patches import Circle
+from matplotlib import rc
+rc('text', usetex=True)
+plt.rcParams["font.family"] = "serif"
+plt.rcParams["font.serif"] = ["Times New Roman"]
 
 from skyfield.api import Star, load, wgs84
 from skyfield.data import hipparcos
@@ -204,7 +208,7 @@ class target:
                     xytext=(self.x+cross_start,self.y+cross_start),
                     arrowprops=dict(
                         arrowstyle="-",
-                        color='darkviolet',
+                        color=crosshair_colour,
                         lw=1,
                         ls="-")
                     )
@@ -213,7 +217,7 @@ class target:
                     xytext=(self.x+cross_start,self.y-cross_start),
                     arrowprops=dict(
                         arrowstyle="-",
-                        color='darkviolet',
+                        color=crosshair_colour,
                         lw=1,
                         ls="-")
                     )
@@ -222,7 +226,7 @@ class target:
                     xytext=(self.x-cross_start,self.y+cross_start),
                     arrowprops=dict(
                         arrowstyle="-",
-                        color='darkviolet',
+                        color=crosshair_colour,
                         lw=1,
                         ls="-")
                     )        
@@ -231,7 +235,7 @@ class target:
                     xytext=(self.x-cross_start,self.y-cross_start),
                     arrowprops=dict(
                         arrowstyle="-",
-                        color='darkviolet',
+                        color=crosshair_colour,
                         lw=1,
                         ls="-")
                     )   
@@ -261,8 +265,9 @@ def plot_alt_rings(ax, step=10, label_az=0):
         ax.plot(x1, y1, linestyle=':', color='gray', linewidth=0.8)
  
         lx, ly = altaz_to_xy(alt, label_az)
-        ax.text(float(lx), float(ly), f'{alt}°', fontsize=8, color='gray',
-                ha='center', va='bottom')
+        if not alt == 0:
+            ax.text(float(lx), float(ly), f'{alt}°', fontsize=8, color='gray',
+                    ha='center', va='bottom')
  
 #Altitudes at equal azimuth
 # Definitions
@@ -327,12 +332,15 @@ sundist = np.sqrt(sun_x**2 + sun_y**2)
 if sundist > 1.:
     skycolour = '#000520'
     text_colour = '#fff8e7'
+    crosshair_colour = "#ebaaff"
 elif 0.9 < sundist < 1.:
     skycolour = "#202D77"
     text_colour = '#fff8e7'
+    crosshair_colour = '#ebaaff'
 else:
     skycolour = "#87CEEB"
     text_colour = 'k'
+    crosshair_colour = "#772a8f"
 
 border = plt.Circle((0, 0), 1, color=skycolour, fill=True)
 ax.add_patch(border)
@@ -343,7 +351,8 @@ ax.scatter(stars['x'][bright_stars], stars['y'][bright_stars],
            s=marker_size, color='#fff8e7', marker='.', linewidths=0, 
            zorder=2)
 
-label_colour = "black"
+label_colour = "#fff8e7aa"
+cardinal_colour = "#fff8e7dd"
 #doughnut = plt.Circle((0,0),1.08, color="#702D03", fill=True, zorder=0)
 #ax.add_patch(doughnut)
  
@@ -358,19 +367,20 @@ im = ax.imshow(
 )
 im.set_clip_path(doughnut)
  
- 
-ax.annotate("N", (np.deg2rad(90),1.04), xycoords="polar", color = label_colour, fontsize=15,fontweight="bold", horizontalalignment='center',verticalalignment='center')
-ax.annotate("E", (np.deg2rad(180),1.04), xycoords="polar", color = label_colour, fontsize=15,fontweight="bold", horizontalalignment='center',verticalalignment='center')
-ax.annotate("S", (np.deg2rad(270),1.04), xycoords="polar", color = label_colour, fontsize=15,fontweight="bold", horizontalalignment='center',verticalalignment='center')
-ax.annotate("W", (np.deg2rad(360),1.04), xycoords="polar", color = label_colour, fontsize=15,fontweight="bold", horizontalalignment='center',verticalalignment='center')
+for c, a in zip(["N", "E", "S", "W"], [90, 180, 270, 360]):
+    ax.annotate(c, (np.deg2rad(a),1.04), xycoords="polar", color = cardinal_colour, fontsize=15,fontweight="bold", horizontalalignment='center',verticalalignment='center')
  
  
 labels = [" ","300","330"," ","30","60"," ", "120","150"," ", "210", "240"]
-angles = [0, 30,60,90,120,150,180,210,240,270,300,330,360]
+angles = [0,30,60,90,120,150,180,210,240,270,300,330,360]
+rotations = [0.0 if l == " " else float(l) for l in labels]
+
+# print(rotations)
+# trace()
  
  
-for a,l in zip(angles, labels):
-    ax.annotate(l, (np.deg2rad(a), 1.04), xycoords="polar", color=label_colour, fontsize=10, fontweight="bold", horizontalalignment='center',verticalalignment='center' )
+for a,l,r in zip(angles, labels, rotations):
+    ax.annotate(l, (np.deg2rad(a), 1.04), xycoords="polar", color=label_colour, fontsize=10, fontweight="bold", horizontalalignment='center',verticalalignment='center', rotation=r)
 
 horizon = Circle((0, 0), radius=1, transform=ax.transData)
 for col in ax.collections:

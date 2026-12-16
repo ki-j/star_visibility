@@ -41,7 +41,7 @@ observatory = None
 # -------------------------------
 #   OBSERVING DATE
 # -------------------------------
-Observing_Date = '2026-12-14 15:00' # enter a date (YYYY-MM-DD) or the string 'now'
+Observing_Date = 'now' # enter a date (YYYY-MM-DD) or the string 'now'
     
 
 # TARGET(S)

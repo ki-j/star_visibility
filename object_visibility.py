@@ -11,6 +11,10 @@ from astropy.time import Time
 from astropy.coordinates import SkyCoord, EarthLocation
 from astropy.utils.exceptions import AstropyWarning
 
+matplotlib.rc('text', usetex=True)
+plt.rcParams["font.family"] = "serif"
+plt.rcParams["font.serif"] = ["Times New Roman"]
+
 import input as cfg # import the inputs from input.py
 from helper_functions import compute_night, hhmm
 
