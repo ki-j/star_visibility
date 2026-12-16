@@ -440,4 +440,7 @@ ax.set_xlim(-1.1, 1.1)
 ax.set_ylim(-1.1, 1.1)
 plt.axis('off')
 
+os.makedirs('ims/skymap/', exist_ok=True) # shove it in a directory '/ims/'
+for ext in ('pdf', 'png'): # save a pdf and png
+    fig.savefig(f'ims/skymap/skymap_{date_formatted}.{ext}', bbox_inches='tight')
 plt.show()

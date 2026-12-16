@@ -16,6 +16,7 @@ import warnings
 import numpy as np
 import matplotlib
 import matplotlib.dates as mdates
+import datetime
 from matplotlib import pyplot as plt
 from astropy import units as u
 from astropy.time import Time
@@ -59,6 +60,9 @@ plotnow = cfg.Observing_Date == 'now'
 if plotnow:
     local = now + location.lon.wrap_at(180 * u.deg).hour * u.hour # set the local noon (wrap longitude between -180 and 180 degrees)
     evening = (local - 12 * u.hour).strftime('%Y-%m-%d') # return the evening as yyyy-mm-dd
+    
+    nowsec = str(now).split(':')[-1]
+    date_formatted = str(now).removesuffix(f":{nowsec}")
 else:
     if len(str(cfg.Observing_Date)) > 1:
         evening = cfg.Observing_Date.split(' ')[0]
@@ -183,6 +187,9 @@ for lo, hi, lbl, dy in [(0, tel['lower_shutter'], 'Lower shutter limit', -1.5),
     ax[0].annotate(lbl, (dt(lab_x), (hi if lo == 0 else lo) + dy), color='orange',
                 fontsize=8, fontweight='bold')
 
+print(evening)
+import pdb; pdb.set_trace()
+
 # hourly ticks on the hour in UTC
 ax[0].xaxis.set_major_locator(mdates.HourLocator())
 ax[0].xaxis.set_major_formatter(mdates.DateFormatter('%H'))
@@ -190,7 +197,7 @@ ax[0].set_xlim(dt(xlim[0]), dt(xlim[1]))
 ax[0].set_ylim(0, 90)
 ax[0].set_xlabel('Time (UTC)', fontsize=14)
 ax[0].set_ylabel('Altitude (degrees)', fontsize=14)
-ax[0].set_title(fr'{evening} $|$ lat={location.lat:.2f} long={location.lon:.2f} '
+ax[0].set_title(fr'{date_formatted} $|$ lat={location.lat:.2f} long={location.lon:.2f} '
              fr'elev={location.height:.0f} $|$ telescope = {tel["name"]}', fontsize=14)
 # ax[0].legend(labelcolor='blue')
 # plt.tight_layout(w_pad=8., h_pad=4.)
@@ -206,7 +213,7 @@ ax[1].axis('off')
 #   Save visplot
 # -------------------------------
 obj = '_'.join(names).replace(' ', '_') if len(names) < 4 else 'multiple_objects'
-os.makedirs('ims', exist_ok=True) # shove it in a directory '/ims/'
+os.makedirs('ims/visplot/', exist_ok=True) # shove it in a directory '/ims/'
 for ext in ('pdf', 'png'): # save a pdf and png
-    fig.savefig(f'ims/object_visibility_{evening}_{obj}.{ext}', bbox_inches='tight')
+    fig.savefig(f'ims/visplot/visplot_{date_formatted}.{ext}', bbox_inches='tight')
 plt.show()
