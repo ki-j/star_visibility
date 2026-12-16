@@ -205,7 +205,7 @@ class target:
                     xytext=(self.x+cross_start,self.y+cross_start),
                     arrowprops=dict(
                         arrowstyle="-",
-                        color='red',
+                        color='darkviolet',
                         lw=1,
                         ls="-")
                     )
@@ -214,7 +214,7 @@ class target:
                     xytext=(self.x+cross_start,self.y-cross_start),
                     arrowprops=dict(
                         arrowstyle="-",
-                        color='red',
+                        color='darkviolet',
                         lw=1,
                         ls="-")
                     )
@@ -223,7 +223,7 @@ class target:
                     xytext=(self.x-cross_start,self.y+cross_start),
                     arrowprops=dict(
                         arrowstyle="-",
-                        color='red',
+                        color='darkviolet',
                         lw=1,
                         ls="-")
                     )        
@@ -232,7 +232,7 @@ class target:
                     xytext=(self.x-cross_start,self.y-cross_start),
                     arrowprops=dict(
                         arrowstyle="-",
-                        color='red',
+                        color='darkviolet',
                         lw=1,
                         ls="-")
                     )   
