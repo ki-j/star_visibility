@@ -24,6 +24,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from matplotlib.patches import Circle
+from matplotlib.patches import FancyArrowPatch
 
 from skyfield.api import Star, load, wgs84
 from skyfield.data import hipparcos
@@ -41,6 +42,7 @@ from astropy.coordinates import SkyCoord, EarthLocation, get_body, Angle
 
 import input as cfg # import the inputs from input.py
 import compass
+from astropy.wcs import WCS
 
 
 def trace():
@@ -64,10 +66,6 @@ elif cfg.latitude is not None:
 lat = Angle(location.lat, unit=u.deg).deg
 long = Angle(location.lon, unit=u.deg).deg
 elev = location.height.value # elevation in m
-#print(location.lat)
-#trace()
-
-#target_sc = SkyCoord(ra=cfg.RA,dec=cfg.DEC, frame='icrs')
 
 # -------------------------------
 #   Date
@@ -146,36 +144,6 @@ field_of_view_degrees = 180.0
 star_positions = earth.at(t).observe(Star.from_dataframe(stars))
 stars['x'], stars['y'] = projection(star_positions)
 
-#print(stars['x'][1], stars['y'][1])
-#starr = Star.from_dataframe(stars)
-#print(starr.ra.degrees[0])
-#print(type(starr.ra.degrees[0]))
-
-#trace()
-# -------------------------------
-# Get positions of target stars
-# -------------------------------
-
-#for target in range(len(cfg.starname)):
-#    print(cfg.starname[target])
-
-
-
-#target_names=cfg.starname
-
-#Vega = Star(ra=target_sc[0].ra.deg,dec=target_sc[0].dec.deg)
-
-
-#target_position = earth.at(t).observe(Vega)
-
-#vega_x, vega_y = projection(target_position)
-
-#print(vega_x,vega_y)
-#trace()
-
-
-
-
 
 # -------------------------------
 #   Define chart
@@ -229,30 +197,50 @@ class target:
         hourdeg = minuteless.split(large_separation_value)[0] # get the degrees or hours
         return float(hourdeg) + float(minutes)/60 + float(seconds)/3600
 
-   
+    def plot_crosshair(self):
+        cross_start=0
+        cross_end=0.04
+        ax.annotate("",
+                    xy=(self.x+cross_end,self.y+cross_end),
+                    xytext=(self.x+cross_start,self.y+cross_start),
+                    arrowprops=dict(
+                        arrowstyle="-",
+                        color='red',
+                        lw=1,
+                        ls="-")
+                    )
+        ax.annotate("",
+                    xy=(self.x+cross_end,self.y-cross_end),
+                    xytext=(self.x+cross_start,self.y-cross_start),
+                    arrowprops=dict(
+                        arrowstyle="-",
+                        color='red',
+                        lw=1,
+                        ls="-")
+                    )
+        ax.annotate("",
+                    xy=(self.x-cross_end,self.y+cross_end),
+                    xytext=(self.x-cross_start,self.y+cross_start),
+                    arrowprops=dict(
+                        arrowstyle="-",
+                        color='red',
+                        lw=1,
+                        ls="-")
+                    )        
+        ax.annotate("",
+                    xy=(self.x-cross_end,self.y-cross_end),
+                    xytext=(self.x-cross_start,self.y-cross_start),
+                    arrowprops=dict(
+                        arrowstyle="-",
+                        color='red',
+                        lw=1,
+                        ls="-")
+                    )   
  
  
 targets = []
 for i in range(len(cfg.starname)):
     targets.append(target(cfg.starname[i], cfg.RA[i], cfg.DEC[i]))
- 
-# vega_ra =  targets[0].to_value(targets[0].ra)
-# vega_dec = targets[0].to_value(targets[0].dec)
-# vega = Star(ra_hours=vega_ra, dec_degrees=vega_dec)
- 
-#vega = targets[0]
-
-#print(vega.position)
-#print(vega.x)
-#print(vega.y)
-
-
- 
-# print(targets[0].to_value(targets[0].dec))
-#print(vega.name)
-#print(vega.Star)
-#trace()
-
 
 
 # -------------------------------
@@ -293,7 +281,7 @@ ax.scatter(stars['x'][bright_stars], stars['y'][bright_stars],
            s=marker_size, color='#fff8e7', marker='.', linewidths=0, 
            zorder=2)
 
-label_colour = "black"
+label_colour = "w"
 #doughnut = plt.Circle((0,0),1.08, color="#702D03", fill=True, zorder=0)
 #ax.add_patch(doughnut)
 
@@ -337,12 +325,13 @@ plt.plot(moon_x+0.006, moon_y-0.0075, marker='o', markersize=2, color='grey')
 plt.plot(moon_x-0.010, moon_y-0.0025, marker='o', markersize=2, color='grey')
 plt.plot(moon_x-0.010, moon_y+0.0025, marker='o', markersize=10, color='grey', alpha=0.2)
 
-#plt.plot(vega.x,vega.y, marker = 'd',markersize=10,color='white')
+
 
 for T in range(len(cfg.starname)):
     targetstar = targets[T]
-    plt.plot(targetstar.x,targetstar.y, marker='d', markersize=8,color='white')
+    #plt.plot(targetstar.x,targetstar.y, marker='x', markersize=8,color='white')
     c_squared = targetstar.x **2 + targetstar.y **2
+    targetstar.plot_crosshair()
 
     if c_squared > 1:
         continue
@@ -352,21 +341,6 @@ for T in range(len(cfg.starname)):
     else:
         plt.annotate(targetstar.name, (targetstar.x-0.02,targetstar.y-0.05), fontsize=8,color = text_colour)
 
-
-    
-#    if targetstar.x > 0 and targetstar.y >0:
-#        plt.annotate(targetstar.name, (targetstar.x-0.07,targetstar.y-0.05), fontsize=8)
-#    elif targetstar.x > 0 and targetstar.y <= 0:
-#        plt.annotate(targetstar.name, (targetstar.x-0.07,targetstar.y+0.04), fontsize=8)
-#    elif targetstar.x <= 0 and targetstar.y > 0:
-#        plt.annotate(targetstar.name, (targetstar.x-0.07,targetstar.y-0.05), fontsize=8)
-#    elif targetstar.x <= 0 and targetstar.y <= 0:
-#        plt.annotate(targetstar.name, (targetstar.x-0.07,targetstar.y+0.05), fontsize=8)
-
-
-
-
-ax.set_title(f"Sky Map | {date_formatted.split(' ')[0]}", fontsize=25)
 
 
 # limits
