@@ -11,6 +11,8 @@ The points could be toggled with a skycam feed if in an interactive window.
     TODO: Plot given targets from input.py onto the sky map
     TODO: Add star trails showing the path of a given target
     TODO: Add arrows on star trails to show direction of movement
+    TODO: Add constellations by joining known stars together (show_constellations=True)
+    TODO: Get targets from SIMBAD
 
 This work is based off the tutorial by Viyaleta Apgar (see 'Sky Map Demo.ipynb')
 
@@ -40,6 +42,7 @@ time_support()
 from astropy.coordinates import SkyCoord, EarthLocation, get_body, Angle
 
 import input as cfg # import the inputs from input.py
+from helper_functions import night_grid
 
 def trace():
     """ function to pause the script where called for debugging
@@ -112,6 +115,7 @@ sun = eph['sun']
 moon = eph['moon']
 earth = eph['earth']
 
+
 # define observation time from our UTC datetime
 ts = load.timescale()
 t = ts.from_datetime(utc_dt)
@@ -170,13 +174,25 @@ class target:
         self.ra = ra
         self.dec = dec
         self.coords = SkyCoord(ra=self.ra, dec=self.dec, frame='icrs')
+        self.Star = Star(ra_hours=self.to_value(self.ra), dec_degrees=self.to_value(self.dec))
 
+    def to_value(self, coord:str):
+        """ enter a sexigedesimal coordinate as a string and get its value """
+        coord_type = ('ra' if 'h' in coord else 'dec') # check if ra or dec coords
+        large_separation_value = ('h' if coord_type == 'ra' else 'd') # use 'h' or 'd' depending on whteher the value is ra or dec
+
+        seconds = coord.split('m')[-1][:-1] # get the value of seconds, remove the final character 's'
+        secondless = coord.replace(f"{seconds}s", "") # remove seconds from string
+
+        minutes = secondless.split(large_separation_value)[-1][:-1] # get the value of minutes, remove the final character 'm'
+        minuteless = coord.replace(f"{minutes}m", "") # remove minutes from string
+
+        hourdeg = minuteless.split(large_separation_value)[0] # get the degrees or hours
+        return float(hourdeg) + float(minutes)/60 + float(seconds)/3600
 
 targets = []
 for i in range(len(cfg.starname)):
     targets.append(target(cfg.starname[i], cfg.RA[i], cfg.DEC[i]))
-
-# print(targets[0].coords)
 
 
 # -------------------------------
@@ -230,6 +246,6 @@ ax.set_title(f"Sky Map | {date_formatted.split(' ')[0]}", fontsize=25)
 # limits
 ax.set_xlim(-1, 1)
 ax.set_ylim(-1, 1)
-plt.axis('off')
+# plt.axis('off')
 
 plt.show()
