@@ -64,9 +64,9 @@ DEC = ["+38d47m01.2802s", "+12d18m03.239745228s", "+40d50m35.095271748s"] # ente
 # DEC = ["-13d33m25s"]
 
 # betelgeuse
-starname = ["Betelgeuse"]
-RA = ["05h55m10.30536s"]
-DEC = ["07d24m25.4304s"]
+# starname = ["Betelgeuse"]
+# RA = ["05h55m10.30536s"]
+# DEC = ["07d24m25.4304s"]
 
 # TELESCOPE
 # ---------

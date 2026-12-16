@@ -85,7 +85,7 @@ if sunset is None or sunrise is None:
 # -------------------------------
 #   Create visplot
 # -------------------------------
-fig, ax = plt.subplots(figsize=[20, 12])
+fig, ax = plt.subplots(figsize=[16, 9])
 text_y = 65
 back = '#000510'
 xlim = [sunset - 0.75 * u.hour, sunrise + 0.75 * u.hour]
@@ -125,7 +125,6 @@ label_idx = np.nonzero(in_view)[0][::max(1, in_view.sum() // 15)]
 cmap = matplotlib.cm.get_cmap('twilight')
 
 for i, (name, tgt) in enumerate(zip(names, res['targets'])):
-    # c = colours[-(i + 1) % len(colours)] # TODO: might need to choose a better colouring scheme
     # plot target and annotate with moon distance labels
     cs = ax.scatter(times_dt, tgt['alt'], alpha=0.75, c=tgt['az'], cmap=cmap)
     for j in label_idx:
@@ -135,6 +134,9 @@ for i, (name, tgt) in enumerate(zip(names, res['targets'])):
     # print the transit time for the target
     if tgt['transit_time'] is not None:
         print(f"{name}: transit {hhmm(tgt['transit_time'])}, altitude {tgt['transit_alt']:.1f} deg")
+
+    # For legend
+    ax.scatter(np.nan, np.nan, color='white', label=f'{i+1} - {name}')
 
 cbar = plt.colorbar(cs)
 cbar.ax.tick_params(axis='x')
@@ -175,7 +177,8 @@ ax.set_xlabel('Time (UTC)', fontsize=14)
 ax.set_ylabel('Altitude (degrees)', fontsize=14)
 ax.set_title(fr'{evening} $|$ lat={location.lat:.2f} long={location.lon:.2f} '
              fr'elev={location.height:.0f} $|$ telescope = {tel["name"]}', fontsize=14)
-ax.legend()
+ax.legend(labelcolor='blue')
+# plt.tight_layout(w_pad=8., h_pad=4.)
 
 
 # -------------------------------
@@ -186,5 +189,3 @@ os.makedirs('ims', exist_ok=True) # shove it in a directory '/ims/'
 for ext in ('pdf', 'png'): # save a pdf and png
     fig.savefig(f'ims/object_visibility_{evening}_{obj}.{ext}', bbox_inches='tight')
 plt.show()
-
-# %%
