@@ -45,6 +45,7 @@ from astropy.coordinates import SkyCoord, EarthLocation, get_body, Angle
 
 import input as cfg # import the inputs from input.py
 from helper_functions import night_grid
+import compass
 
 def trace():
     """ function to pause the script where called for debugging
@@ -99,9 +100,9 @@ utc_dt = local_dt.astimezone(utc)
 #   Load celestial data
 # -------------------------------
 # de421 shows position of earth and sun in space
-eph = load('C:/Users/GTH025/Documents/star_visibility/skydata/de421.bsp')
+eph = load(os.path.relpath('./skydata/de421.bsp'))
 
-with open('C:/Users/GTH025/Documents/star_visibility/skydata/hip_main.dat', 'rb') as f:
+with open(os.path.relpath('./skydata/hip_main.dat'), 'rb') as f:
     stars = hipparcos.load_dataframe(f)
 
 printstars = False
@@ -177,6 +178,9 @@ class target:
         self.dec = dec
         self.coords = SkyCoord(ra=self.ra, dec=self.dec, frame='icrs')
         self.Star = Star(ra_hours=self.to_value(self.ra), dec_degrees=self.to_value(self.dec))
+        self.position = earth.at(t).observe(self.Star)
+        self.x = projection(self.position)[0]
+        self.y = projection(self.position)[1]
 
     def to_value(self, coord:str):
         """ enter a sexigedesimal coordinate as a string and get its value """
@@ -192,14 +196,55 @@ class target:
         hourdeg = minuteless.split(large_separation_value)[0] # get the degrees or hours
         return float(hourdeg) + float(minutes)/60 + float(seconds)/3600
 
+    def plot_crosshair(self):
+        cross_start=0
+        cross_end=0.04
+        ax.annotate("",
+                    xy=(self.x+cross_end,self.y+cross_end),
+                    xytext=(self.x+cross_start,self.y+cross_start),
+                    arrowprops=dict(
+                        arrowstyle="-",
+                        color='darkviolet',
+                        lw=1,
+                        ls="-")
+                    )
+        ax.annotate("",
+                    xy=(self.x+cross_end,self.y-cross_end),
+                    xytext=(self.x+cross_start,self.y-cross_start),
+                    arrowprops=dict(
+                        arrowstyle="-",
+                        color='darkviolet',
+                        lw=1,
+                        ls="-")
+                    )
+        ax.annotate("",
+                    xy=(self.x-cross_end,self.y+cross_end),
+                    xytext=(self.x-cross_start,self.y+cross_start),
+                    arrowprops=dict(
+                        arrowstyle="-",
+                        color='darkviolet',
+                        lw=1,
+                        ls="-")
+                    )        
+        ax.annotate("",
+                    xy=(self.x-cross_end,self.y-cross_end),
+                    xytext=(self.x-cross_start,self.y-cross_start),
+                    arrowprops=dict(
+                        arrowstyle="-",
+                        color='darkviolet',
+                        lw=1,
+                        ls="-")
+                    )   
+ 
+
 targets = []
 for i in range(len(cfg.starname)):
     targets.append(target(cfg.starname[i], cfg.RA[i], cfg.DEC[i]))
 
 
-#################################
-# Alt Az
-#################################
+# -------------------------------
+#   Gridlines
+# -------------------------------
 # Azimuth at equal altitudes
 def altaz_to_xy(alt_deg, az_deg):
     """ convert alt/az to chart x,y using the same projection as the stars """
@@ -231,11 +276,9 @@ def plot_az_spokes(ax, step=30):
         #ax.text(1.06 * float(lx), 1.06 * float(ly), f'{az}°', fontsize=8,
         #        color='gray', ha='center', va='center')
  
- 
- 
-#################################
-# Try the Zodiacal band
-#################################
+
+# try the Zodiacal band
+
 #Ecliptic is the apparent path of the sun, longitude is lam, latitude is beta
 def ecliptic_to_xy(lam_deg, beta_deg):
     """ convert ecliptic lon/lat to chart x,y using the same projection as the stars """
@@ -279,30 +322,17 @@ def plot_zodiacal_band(ax, half_width=8):
 # -------------------------------
 fig, ax = plt.subplots(figsize=(chart_size, chart_size))
 
-# sky colour based on time
-# hour = int(str(time).split(' ')[1].split(':')[0])
-# if hour < 6:
-#     skycolour = '#000520'
-# elif 6 <= hour < 7:
-#     skycolour = "#060F3F"
-# elif 7 <= hour < 8:
-#     skycolour = "#202D77"
-# elif 8 <= hour < 16:
-#     skycolour = "#87CEEB"
-# elif 16 <= hour < 17:
-#     skycolour = "#202D77"
-# elif 17 <= hour < 18:
-#     skycolour = "#060F3F"
-# else:
-#     skycolour = '#000520'
-
+# sky colour based on the Sun's position
 sundist = np.sqrt(sun_x**2 + sun_y**2)
 if sundist > 1.:
     skycolour = '#000520'
+    text_colour = '#fff8e7'
 elif 0.9 < sundist < 1.:
     skycolour = "#202D77"
+    text_colour = '#fff8e7'
 else:
     skycolour = "#87CEEB"
+    text_colour = 'k'
 
 border = plt.Circle((0, 0), 1, color=skycolour, fill=True)
 ax.add_patch(border)
@@ -312,6 +342,35 @@ marker_size = max_star_size * 10 ** (magnitude / -2.5)
 ax.scatter(stars['x'][bright_stars], stars['y'][bright_stars],
            s=marker_size, color='#fff8e7', marker='.', linewidths=0, 
            zorder=2)
+
+label_colour = "black"
+#doughnut = plt.Circle((0,0),1.08, color="#702D03", fill=True, zorder=0)
+#ax.add_patch(doughnut)
+ 
+doughnut = Circle((0, 0), 1.08, facecolor="none", edgecolor="black")
+ax.add_patch(doughnut)
+ 
+im = ax.imshow(
+    compass.texture,
+    extent=[-1.1, 1.1, -1.1, 1.1],
+    cmap=compass.wood_cmap,
+    interpolation="bilinear"
+)
+im.set_clip_path(doughnut)
+ 
+ 
+ax.annotate("N", (np.deg2rad(90),1.04), xycoords="polar", color = label_colour, fontsize=15,fontweight="bold", horizontalalignment='center',verticalalignment='center')
+ax.annotate("E", (np.deg2rad(180),1.04), xycoords="polar", color = label_colour, fontsize=15,fontweight="bold", horizontalalignment='center',verticalalignment='center')
+ax.annotate("S", (np.deg2rad(270),1.04), xycoords="polar", color = label_colour, fontsize=15,fontweight="bold", horizontalalignment='center',verticalalignment='center')
+ax.annotate("W", (np.deg2rad(360),1.04), xycoords="polar", color = label_colour, fontsize=15,fontweight="bold", horizontalalignment='center',verticalalignment='center')
+ 
+ 
+labels = [" ","300","330"," ","30","60"," ", "120","150"," ", "210", "240"]
+angles = [0, 30,60,90,120,150,180,210,240,270,300,330,360]
+ 
+ 
+for a,l in zip(angles, labels):
+    ax.annotate(l, (np.deg2rad(a), 1.04), xycoords="polar", color=label_colour, fontsize=10, fontweight="bold", horizontalalignment='center',verticalalignment='center' )
 
 horizon = Circle((0, 0), radius=1, transform=ax.transData)
 for col in ax.collections:
@@ -328,6 +387,22 @@ ax.set_aspect('equal')
 #zodiacal band
 plot_zodiacal_band(ax)
 
+# plot targets and crosshairs
+for T in range(len(cfg.starname)):
+    targetstar = targets[T]
+    #plt.plot(targetstar.x,targetstar.y, marker='x', markersize=8,color='white')
+    c_squared = targetstar.x **2 + targetstar.y **2
+    targetstar.plot_crosshair()
+ 
+    if c_squared > 1:
+        continue
+    if " " in targetstar.name:
+        TargetName = targetstar.name.replace(" ","\n")
+        plt.annotate(TargetName, (targetstar.x-0.02,targetstar.y-0.09), fontsize=8, color=text_colour)
+    else:
+        plt.annotate(targetstar.name, (targetstar.x-0.02,targetstar.y-0.05), fontsize=8,color = text_colour)
+
+# plot sun and moon
 # read image files
 sunimg = os.path.realpath("imgs/sun_visplot.png")
 sun_image = plt.imread(sunimg, format='png')
@@ -347,8 +422,8 @@ ax.set_title(f"Sky Map | {date_formatted.split(' ')[0]}", fontsize=25)
 
 
 # limits
-ax.set_xlim(-1, 1)
-ax.set_ylim(-1, 1)
-# plt.axis('off')
+ax.set_xlim(-1.1, 1.1)
+ax.set_ylim(-1.1, 1.1)
+plt.axis('off')
 
 plt.show()

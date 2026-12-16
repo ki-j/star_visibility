@@ -122,7 +122,7 @@ times = res['times']
 times_dt = dt(times)  # convert the times to datetimes
 in_view = (times > xlim[0]) & (times < xlim[1]) # can we see the target?
 label_idx = np.nonzero(in_view)[0][::max(1, in_view.sum() // 15)]
-cmap = matplotlib.cm.get_cmap('twilight')
+cmap = plt.get_cmap('twilight')
 
 for i, (name, tgt) in enumerate(zip(names, res['targets'])):
     # plot target and annotate with moon distance labels
