@@ -39,7 +39,7 @@ def todeg(h, m, s):
 # -------------------------------
 #   OBSERVING DATE
 # -------------------------------
-Observing_Date = '2026-06-09 12:00' # enter a date (YYYY-MM-DD) or the string 'now'
+Observing_Date = '2026-12-15 18:00' # enter a date (YYYY-MM-DD) or the string 'now'
     
 
 # TARGET(S)
@@ -51,7 +51,7 @@ DEC = ["+38d47m01.2802s", "+12d18m03.239745228s", "+40d50m35.095271748s"] # ente
 # Issy's GRB (Mar 2026)
 # starname = ["Issy's GRB"]
 # RA = ["14h14m00s"]
-# DEC = ["78d42m00s"]
+# DEC = ["78d42m00s"]q
 
 # Comet 02/11/2026 161P/hartley-IRAS
 # starname = ["Comet 161P hartley-IRAS"]
