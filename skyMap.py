@@ -30,9 +30,9 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from matplotlib.patches import Circle
 from matplotlib import rc
-rc('text', usetex=True)
-plt.rcParams["font.family"] = "serif"
-plt.rcParams["font.serif"] = ["Times New Roman"]
+#rc('text', usetex=True)
+#plt.rcParams["font.family"] = "serif"
+#plt.rcParams["font.serif"] = ["Times New Roman"]
 
 from skyfield.api import Star, load, wgs84
 from skyfield.data import hipparcos
