@@ -15,6 +15,7 @@ The points could be toggled with a skycam feed if in an interactive window.
     TODO: Get targets from SIMBAD
 
 This work is based off the tutorial by Viyaleta Apgar (see 'Sky Map Demo.ipynb')
+Thank you to Matthew Clay and Jessica Diamond for your contributions to this script.
 
 """
 
@@ -252,7 +253,7 @@ for i in range(len(cfg.starname)):
 # Azimuth at equal altitudes
 def altaz_to_xy(alt_deg, az_deg):
     """ convert alt/az to chart x,y using the same projection as the stars """
-    alt_arr, az_arr = np.broadcast_arrays(np.asarray(alt_deg, dtype=float),#asarray convert each input into np float, broadcast expands to common shape
+    alt_arr, az_arr = np.broadcast_arrays(np.asarray(alt_deg, dtype=float), #asarray convert each input into np float, broadcast expands to common shape
                                           np.asarray(az_deg, dtype=float))
     altaz = observer.from_altaz(alt_degrees=alt_arr, az_degrees=az_arr) #Creates sky direction for each alt/az pair
     ra1, dec1, _ = altaz.radec() #Convert to equatorial coordinates
@@ -262,7 +263,10 @@ def plot_alt_rings(ax, step=10, label_az=0):
     az_all = np.linspace(0, 360, 361)
     for alt in range(0, 90, step):
         x1, y1 = altaz_to_xy(alt, az_all) #converting whole ring to chart coordinates
-        ax.plot(x1, y1, linestyle=':', color='gray', linewidth=0.8)
+        if not alt == 0:
+            ax.plot(x1, y1, linestyle=':', color='#fff8e7', linewidth=0.8, alpha=0.75)
+        else:
+            ax.plot(x1, y1, linestyle='-', color='#fff8e7', linewidth=2, alpha=0.5)
  
         lx, ly = altaz_to_xy(alt, label_az)
         if not alt == 0:
@@ -366,35 +370,36 @@ im = ax.imshow(
     interpolation="bilinear"
 )
 im.set_clip_path(doughnut)
- 
+
+# annotate cardinal points
 for c, a in zip(["N", "E", "S", "W"], [90, 180, 270, 360]):
-    ax.annotate(c, (np.deg2rad(a),1.04), xycoords="polar", color = cardinal_colour, fontsize=15,fontweight="bold", horizontalalignment='center',verticalalignment='center')
- 
- 
+    ax.annotate(c, (np.deg2rad(a),1.04), xycoords="polar", color=cardinal_colour, 
+                fontsize=15,fontweight="bold", horizontalalignment='center', 
+                verticalalignment='center')
+
+# annotate azimuth degrees
 labels = [" ","300","330"," ","30","60"," ", "120","150"," ", "210", "240"]
 angles = [0,30,60,90,120,150,180,210,240,270,300,330,360]
 rotations = [0.0 if l == " " else float(l) for l in labels]
 
-# print(rotations)
-# trace()
- 
- 
 for a,l,r in zip(angles, labels, rotations):
-    ax.annotate(l, (np.deg2rad(a), 1.04), xycoords="polar", color=label_colour, fontsize=10, fontweight="bold", horizontalalignment='center',verticalalignment='center', rotation=r)
+    ax.annotate(l, (np.deg2rad(a), 1.04), xycoords="polar", color=label_colour, 
+                fontsize=10, fontweight="bold", horizontalalignment='center', 
+                verticalalignment='center', rotation=r)
 
 horizon = Circle((0, 0), radius=1, transform=ax.transData)
 for col in ax.collections:
     col.set_clip_path(horizon)
 
-#Alt Az
+# altaz
 plot_alt_rings(ax)
 plot_az_spokes(ax)
  
-#Zenith
+# zenith
 ax.plot(0, 0, marker='+', color='red', markersize=12, label='Zenith')
 ax.set_aspect('equal')
  
-#zodiacal band
+# zodiacal band
 plot_zodiacal_band(ax)
 
 # plot targets and crosshairs
@@ -408,9 +413,9 @@ for T in range(len(cfg.starname)):
         continue
     if " " in targetstar.name:
         TargetName = targetstar.name.replace(" ","\n")
-        plt.annotate(TargetName, (targetstar.x-0.02,targetstar.y-0.09), fontsize=8, color=text_colour)
+        plt.annotate(TargetName, (targetstar.x-0.02,targetstar.y-0.10), fontsize=8, color=text_colour)
     else:
-        plt.annotate(targetstar.name, (targetstar.x-0.02,targetstar.y-0.05), fontsize=8,color = text_colour)
+        plt.annotate(targetstar.name, (targetstar.x-0.02,targetstar.y-0.07), fontsize=8, color=text_colour)
 
 # plot sun and moon
 # read image files
@@ -427,9 +432,7 @@ imgyfctr = 0.1
 ax.imshow(sun_image, extent=[sun_x-imgxfctr, sun_x+imgxfctr, sun_y-imgyfctr, sun_y+imgyfctr], aspect='auto', cmap='gray', zorder=3)
 ax.imshow(moon_image, extent=[moon_x-imgxfctr, moon_x+imgxfctr, moon_y-imgyfctr, moon_y+imgyfctr], aspect='auto', cmap='gray', zorder=4)
 
-
 ax.set_title(rf"Sky Map $|$ {date_formatted} UTC", fontsize=25)
-
 
 # limits
 ax.set_xlim(-1.1, 1.1)

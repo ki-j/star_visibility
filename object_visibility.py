@@ -1,4 +1,15 @@
-#%% Visibility
+"""
+OBJECT VISIBILITY
+-----------------
+
+The aim of this script is to plot the night sky showing altitudes and azimuths on a single plot.
+Multiple targets can be added in input.py.
+Telescope limits can also be added.
+
+Thank you to George Hookway for your contributions to this script.
+
+"""
+
 import os
 import warnings
 
