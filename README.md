@@ -6,5 +6,10 @@ In the terminal, run:
 
 <center><tt>python object_visibility.py</tt></center>
 
+to produce an altitude plot for the chosen observing night (either a date in the form 'YYYY-MM-DD' or just the string 'now').
 
-to see star visibility for the chosen observing night (either a date in the form 'YYYY-MM-DD' or just the string 'now').
+Additionally, you can run:
+
+<center><tt>python skyMap.py</tt></center>
+
+to produce a projection of the sky for the given date.
