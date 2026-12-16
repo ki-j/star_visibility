@@ -1,3 +1,4 @@
+#%% Input
 from astropy.coordinates import SkyCoord, EarthLocation, get_body
 
 
@@ -23,23 +24,24 @@ def todeg(h, m, s):
     return h+m/60+s/3600
 
 # roque de los muchachos (ORM)
-latitude = None # in degrees (float)
-longitude = None # in degrees (float)
-elevation = None # in metres (float)
-observatory = 'Roque de los Muchachos' # e.g. 'Roque de los Muchachos' (string)
+# latitude = None # in degrees (float)
+# longitude = None # in degrees (float)
+# elevation = None # in metres (float)
+# observatory = 'Roque de los Muchachos' # e.g. 'Roque de los Muchachos' (string)
 
 # UBO
 def todeg(h, m, s):
     return h+m/60+s/3600
-# latitude = todeg(52, 23, 14.8)
-# longitude = todeg(1, 56, 39.1)
-# elevation = 187.7
+latitude = todeg(52, 23, 14.8)
+longitude = todeg(1, 56, 39.1)
+elevation = 187.7
+observatory = None
 
 
 # -------------------------------
 #   OBSERVING DATE
 # -------------------------------
-Observing_Date = '2026-12-15 18:00' # enter a date (YYYY-MM-DD) or the string 'now'
+Observing_Date = 'now' # enter a date (YYYY-MM-DD) or the string 'now'
     
 
 # TARGET(S)

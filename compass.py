@@ -39,12 +39,20 @@ texture = (texture - texture.min()) / (
 from matplotlib.colors import LinearSegmentedColormap
 
 wood_colours = [
-    "#30180e",  # Dark walnut
-    "#60351e",  # Dark brown
-    "#92552f",  # Rustic brown
-    "#bd8150",  # Warm oak
-    "#d6a46d",  # Light wood
-    "#754126",  # Dark grain
+    # "#30180e",  # Dark walnut
+    # "#60351e",  # Dark brown
+    # "#92552f",  # Rustic brown
+    # "#bd8150",  # Warm oak
+    # "#d6a46d",  # Light wood
+    # "#754126",  # Dark grain
+
+    # darker wood
+    # "#b46a6a",
+    # "#633b3b",
+    "#4d3737",
+    "#3e3131",
+    "#1a1818",
+    "#d6a46d"  # Light wood
 ]
 
 wood_cmap = LinearSegmentedColormap.from_list(

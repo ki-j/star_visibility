@@ -1,13 +1,30 @@
+"""
+OBJECT VISIBILITY
+-----------------
+
+The aim of this script is to plot the night sky showing altitudes and azimuths on a single plot.
+Multiple targets can be added in input.py.
+Telescope limits can also be added.
+
+Thank you to George Hookway for your contributions to this script.
+
+"""
+
 import os
 import warnings
 
 import numpy as np
+import matplotlib
 import matplotlib.dates as mdates
 from matplotlib import pyplot as plt
 from astropy import units as u
 from astropy.time import Time
 from astropy.coordinates import SkyCoord, EarthLocation
 from astropy.utils.exceptions import AstropyWarning
+
+matplotlib.rc('text', usetex=True)
+plt.rcParams["font.family"] = "serif"
+plt.rcParams["font.serif"] = ["Times New Roman"]
 
 import input as cfg # import the inputs from input.py
 from helper_functions import compute_night, hhmm
@@ -83,7 +100,7 @@ if sunset is None or sunrise is None:
 # -------------------------------
 #   Create visplot
 # -------------------------------
-fig, ax = plt.subplots(figsize=[20, 12])
+fig, ax = plt.subplots(1, 2, figsize=[20, 9], width_ratios=[12, 1])
 text_y = 65
 back = '#000510'
 xlim = [sunset - 0.75 * u.hour, sunrise + 0.75 * u.hour]
@@ -93,15 +110,15 @@ if plotnow:
 
 def vline_label(t, label, colour, left, **kw):
     """ for important times (sunrise/set, twilights, now) plot a vline and annotate """
-    ax.annotate(f'{label}: {hhmm(t)}', (dt(t + (-17 if left else 11) * u.min), text_y),
+    ax[0].annotate(f'{label}: {hhmm(t)}', (dt(t + (-17 if left else 11) * u.min), text_y),
                 color=colour, rotation=90, fontsize=8, fontweight='bold', **kw)
 
 
 # sunrise/set
 for t, lbl, left in [(sunset, 'Sunset', False), (sunrise, 'Sunrise', True)]:
-    ax.axvline(dt(t), color='red', linestyle='dashed', alpha=0.75)
+    ax[0].axvline(dt(t), color='red', linestyle='dashed', alpha=0.75)
     vline_label(t, lbl, 'red', left)
-ax.axvspan(dt(sunset), dt(sunrise), color=back, alpha=0.4)
+ax[0].axvspan(dt(sunset), dt(sunrise), color=back, alpha=0.4)
 
 # twilight
 twilights = {'civil': ('k', 1.0), 'nautical': ('#909090', 1.0), 'astronomical': ('white', 0.7)}
@@ -110,7 +127,7 @@ for key, (colour, a) in twilights.items():
     if eve is None or morn is None: # e.g no astro twilight in the british summer
         print(f"No {key} darkness on this night.")
         continue
-    ax.axvspan(dt(eve), dt(morn), color=back, alpha=0.5)
+    ax[0].axvspan(dt(eve), dt(morn), color=back, alpha=0.5)
     vline_label(eve, key.capitalize(), colour, True, alpha=a)
     vline_label(morn, key.capitalize(), colour, False, alpha=a)
 
@@ -120,24 +137,37 @@ times = res['times']
 times_dt = dt(times)  # convert the times to datetimes
 in_view = (times > xlim[0]) & (times < xlim[1]) # can we see the target?
 label_idx = np.nonzero(in_view)[0][::max(1, in_view.sum() // 15)]
+cmap = plt.get_cmap('twilight')
+
 for i, (name, tgt) in enumerate(zip(names, res['targets'])):
-    c = colours[-(i + 1) % len(colours)] # TODO: might need to choose a better colouring scheme
     # plot target and annotate with moon distance labels
-    ax.plot(times_dt, tgt['alt'], alpha=0.75, color=c, label=name)
+    cs = ax[0].scatter(times_dt, tgt['alt'], alpha=0.75, c=tgt['az'], cmap=cmap)
     for j in label_idx:
         if 0 < tgt['alt'][j] < 90:
-            ax.annotate(f"{tgt['moon_sep'][j]:.0f}", (times_dt[j], tgt['alt'][j]), fontsize=10, color=c)
+            ax[0].annotate(f"{tgt['moon_sep'][j]:.0f}", (times_dt[j], tgt['alt'][j]-3), fontsize=10, color='cornflowerblue')
+            ax[0].annotate(i+1, (times_dt[j], tgt['alt'][j]+3), fontsize=10, color='white')
     # print the transit time for the target
     if tgt['transit_time'] is not None:
         print(f"{name}: transit {hhmm(tgt['transit_time'])}, altitude {tgt['transit_alt']:.1f} deg")
+
+    # # For legend
+    # ax[0].scatter(np.nan, np.nan, color='white', label=f'{i+1} - {name}')
+
+cbar = plt.colorbar(cs)
+cbar.ax.tick_params(axis='x')
+cbar.ax.set_ylabel('Azimuth [deg]')
+cbar.ax.secondary_yaxis('left')
+cbar.ax.set_yticks([0, 45, 90, 135, 180, 225, 270, 315, 360], ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'N'])
+
 # add the moon to the plot as a dashed grey line
-ax.plot(times_dt, res['moon_alt'], color='grey', linestyle='dashed', alpha=0.75, label='Moon')
+ax[0].plot(times_dt, res['moon_alt'], color='grey', linestyle='dashed', alpha=0.75, label='Moon')
 
 # add a vline for the current time if viewing today's date
 if plotnow:
-    ax.axvline(dt(now), color='cyan', linestyle='dashed')
-    ax.annotate(hhmm(now), (dt(now - 17 * u.min), text_y), color='cyan', rotation=90,
+    ax[0].axvline(dt(now), color='cyan', linestyle='dashed')
+    ax[0].annotate(hhmm(now), (dt(now - 17 * u.min), text_y), color='cyan', rotation=90,
                 fontsize=8, fontweight='bold')
+
 
 # telescope limits
 lab_x = (tw['astronomical'][1] or sunrise) + 6 * u.min
@@ -149,20 +179,27 @@ for lo, hi, lbl, dy in [(0, tel['lower_shutter'], 'Lower shutter limit', -1.5),
     if lo is None or hi is None:
         continue
     # shade in limit zone and annotate
-    ax.axhspan(lo, hi, color='k', alpha=0.3)
-    ax.annotate(lbl, (dt(lab_x), (hi if lo == 0 else lo) + dy), color='orange',
+    ax[0].axhspan(lo, hi, color='k', alpha=0.3)
+    ax[0].annotate(lbl, (dt(lab_x), (hi if lo == 0 else lo) + dy), color='orange',
                 fontsize=8, fontweight='bold')
 
 # hourly ticks on the hour in UTC
-ax.xaxis.set_major_locator(mdates.HourLocator())
-ax.xaxis.set_major_formatter(mdates.DateFormatter('%H'))
-ax.set_xlim(dt(xlim[0]), dt(xlim[1]))
-ax.set_ylim(0, 90)
-ax.set_xlabel('Time (UTC)', fontsize=14)
-ax.set_ylabel('Altitude (degrees)', fontsize=14)
-ax.set_title(fr'{evening} $|$ lat={location.lat:.2f} long={location.lon:.2f} '
+ax[0].xaxis.set_major_locator(mdates.HourLocator())
+ax[0].xaxis.set_major_formatter(mdates.DateFormatter('%H'))
+ax[0].set_xlim(dt(xlim[0]), dt(xlim[1]))
+ax[0].set_ylim(0, 90)
+ax[0].set_xlabel('Time (UTC)', fontsize=14)
+ax[0].set_ylabel('Altitude (degrees)', fontsize=14)
+ax[0].set_title(fr'{evening} $|$ lat={location.lat:.2f} long={location.lon:.2f} '
              fr'elev={location.height:.0f} $|$ telescope = {tel["name"]}', fontsize=14)
-ax.legend()
+# ax[0].legend(labelcolor='blue')
+# plt.tight_layout(w_pad=8., h_pad=4.)
+
+for i, (name, tgt) in enumerate(zip(names, res['targets'])):
+    ax[1].scatter(np.nan, np.nan, color='white', label=f'{i+1} - {name}')
+ax[1].plot(np.nan, np.nan, color='grey', linestyle='dashed', alpha=0.75, label='Moon')
+ax[1].legend(facecolor="#ffffff00", edgecolor="#ffffff00")
+ax[1].axis('off')
 
 
 # -------------------------------
