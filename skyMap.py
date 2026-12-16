@@ -40,6 +40,8 @@ time_support()
 from astropy.coordinates import SkyCoord, EarthLocation, get_body, Angle
 
 import input as cfg # import the inputs from input.py
+import compass
+
 
 def trace():
     """ function to pause the script where called for debugging
@@ -291,36 +293,39 @@ ax.scatter(stars['x'][bright_stars], stars['y'][bright_stars],
            s=marker_size, color='#fff8e7', marker='.', linewidths=0, 
            zorder=2)
 
+label_colour = "black"
+#doughnut = plt.Circle((0,0),1.08, color="#702D03", fill=True, zorder=0)
+#ax.add_patch(doughnut)
 
-doughnut = plt.Circle((0,0),1.08, color="#702D03", fill=True, zorder=0)
+doughnut = Circle((0, 0), 1.08, facecolor="none", edgecolor="black")
 ax.add_patch(doughnut)
 
-ax.annotate("N", (np.deg2rad(90),1.04), xycoords="polar", color = "w", fontsize=15, horizontalalignment='center',verticalalignment='center')
-ax.annotate("E", (np.deg2rad(180),1.04), xycoords="polar", color = "w", fontsize=15, horizontalalignment='center',verticalalignment='center')
-ax.annotate("S", (np.deg2rad(270),1.04), xycoords="polar", color = "w", fontsize=15, horizontalalignment='center',verticalalignment='center')
-ax.annotate("W", (np.deg2rad(360),1.04), xycoords="polar", color = "w", fontsize=15, horizontalalignment='center',verticalalignment='center')
+im = ax.imshow(
+    compass.texture,
+    extent=[-1.1, 1.1, -1.1, 1.1],
+    cmap=compass.wood_cmap,
+    interpolation="bilinear"
+)
+im.set_clip_path(doughnut)
 
-angles_init = np.linspace(0,360,31)[:-1] + 90
-angles = []
-for a in angles_init:
-    if a>360:
-        a -= 360
-    angles.append(a)
 
-#rotation_angle = 360 - angles
+ax.annotate("N", (np.deg2rad(90),1.04), xycoords="polar", color = label_colour, fontsize=15,fontweight="bold", horizontalalignment='center',verticalalignment='center')
+ax.annotate("E", (np.deg2rad(180),1.04), xycoords="polar", color = label_colour, fontsize=15,fontweight="bold", horizontalalignment='center',verticalalignment='center')
+ax.annotate("S", (np.deg2rad(270),1.04), xycoords="polar", color = label_colour, fontsize=15,fontweight="bold", horizontalalignment='center',verticalalignment='center')
+ax.annotate("W", (np.deg2rad(360),1.04), xycoords="polar", color = label_colour, fontsize=15,fontweight="bold", horizontalalignment='center',verticalalignment='center')
 
-labels = [str(int(a)) for a in angles]
+
+labels = [" ","300","330"," ","30","60"," ", "120","150"," ", "210", "240"]
+angles = [0, 30,60,90,120,150,180,210,240,270,300,330,360]
+
 
 for a,l in zip(angles, labels):
-    ax.annotate(l, (np.deg2rad(a), 1.04), xycoords="polar", color="w", fontsize=10,horizontalalignment='center',verticalalignment='center' )
+    ax.annotate(l, (np.deg2rad(a), 1.04), xycoords="polar", color=label_colour, fontsize=10, fontweight="bold", horizontalalignment='center',verticalalignment='center' )
 
 
 horizon = Circle((0, 0), radius=1, transform=ax.transData)
 for col in ax.collections:
     col.set_clip_path(horizon)
-
-
-
 
 
 # plot sun
