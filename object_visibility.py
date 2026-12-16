@@ -125,18 +125,22 @@ label_idx = np.nonzero(in_view)[0][::max(1, in_view.sum() // 15)]
 cmap = matplotlib.cm.get_cmap('twilight')
 
 for i, (name, tgt) in enumerate(zip(names, res['targets'])):
-    c = colours[-(i + 1) % len(colours)] # TODO: might need to choose a better colouring scheme
+    # c = colours[-(i + 1) % len(colours)] # TODO: might need to choose a better colouring scheme
     # plot target and annotate with moon distance labels
-    norm = cmap(tgt['az']/360)
-    ax.scatter(times_dt, tgt['alt'], alpha=0.75, color=norm, label=name)
+    cs = ax.scatter(times_dt, tgt['alt'], alpha=0.75, c=tgt['az'], cmap=cmap)
     for j in label_idx:
         if 0 < tgt['alt'][j] < 90:
-            ax.annotate(f"{tgt['moon_sep'][j]:.0f}", (times_dt[j], tgt['alt'][j]), fontsize=10, color=c)
+            ax.annotate(f"{tgt['moon_sep'][j]:.0f}", (times_dt[j], tgt['alt'][j]-3), fontsize=10, color='cornflowerblue')
+            ax.annotate(i+1, (times_dt[j], tgt['alt'][j]+3), fontsize=10, color='white')
     # print the transit time for the target
     if tgt['transit_time'] is not None:
         print(f"{name}: transit {hhmm(tgt['transit_time'])}, altitude {tgt['transit_alt']:.1f} deg")
 
-
+cbar = plt.colorbar(cs)
+cbar.ax.tick_params(axis='x')
+cbar.ax.set_ylabel('Azimuth [deg]')
+cbar.ax.secondary_yaxis('left')
+cbar.ax.set_yticks([0, 45, 90, 135, 180, 225, 270, 315, 360], ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'N'])
 
 # add the moon to the plot as a dashed grey line
 ax.plot(times_dt, res['moon_alt'], color='grey', linestyle='dashed', alpha=0.75, label='Moon')
@@ -182,3 +186,5 @@ os.makedirs('ims', exist_ok=True) # shove it in a directory '/ims/'
 for ext in ('pdf', 'png'): # save a pdf and png
     fig.savefig(f'ims/object_visibility_{evening}_{obj}.{ext}', bbox_inches='tight')
 plt.show()
+
+# %%
