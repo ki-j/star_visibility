@@ -19,10 +19,12 @@ This work is based off the tutorial by Viyaleta Apgar (see 'Sky Map Demo.ipynb')
 """
 
 # imports
+import os
 from datetime import datetime
 from pytz import timezone, utc
 
 import numpy as np
+from matplotlib import cbook
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from matplotlib.patches import Circle
@@ -230,14 +232,19 @@ horizon = Circle((0, 0), radius=1, transform=ax.transData)
 for col in ax.collections:
     col.set_clip_path(horizon)
 
-# plot sun
-plt.plot(sun_x, sun_y, marker='o', markersize=15, color='orange')
-# plot moon
-plt.plot(moon_x, moon_y, marker='o', markersize=15, color='white')
-plt.plot(moon_x+0.005, moon_y+0.0075, marker='o', markersize=2, color='grey')
-plt.plot(moon_x+0.006, moon_y-0.0075, marker='o', markersize=2, color='grey')
-plt.plot(moon_x-0.010, moon_y-0.0025, marker='o', markersize=2, color='grey')
-plt.plot(moon_x-0.010, moon_y+0.0025, marker='o', markersize=10, color='grey', alpha=0.2)
+# read image files
+sunimg = os.path.realpath("imgs/sun_visplot.png")
+sun_image = plt.imread(sunimg, format='png')
+moonimg = os.path.realpath("imgs/moon_visplot.png")
+moon_image = plt.imread(moonimg, format='png')
+
+# draw image
+imgscale = 3508/2480
+imgxfctr = 0.1 * imgscale
+imgyfctr = 0.1
+
+ax.imshow(sun_image, extent=[sun_x-imgxfctr, sun_x+imgxfctr, sun_y-imgyfctr, sun_y+imgyfctr], aspect='auto', cmap='gray', zorder=3)
+ax.imshow(moon_image, extent=[moon_x-imgxfctr, moon_x+imgxfctr, moon_y-imgyfctr, moon_y+imgyfctr], aspect='auto', cmap='gray', zorder=4)
 
 
 ax.set_title(f"Sky Map | {date_formatted.split(' ')[0]}", fontsize=25)
