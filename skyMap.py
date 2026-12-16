@@ -197,27 +197,112 @@ for i in range(len(cfg.starname)):
     targets.append(target(cfg.starname[i], cfg.RA[i], cfg.DEC[i]))
 
 
+#################################
+# Alt Az
+#################################
+# Azimuth at equal altitudes
+def altaz_to_xy(alt_deg, az_deg):
+    """ convert alt/az to chart x,y using the same projection as the stars """
+    alt_arr, az_arr = np.broadcast_arrays(np.asarray(alt_deg, dtype=float),#asarray convert each input into np float, broadcast expands to common shape
+                                          np.asarray(az_deg, dtype=float))
+    altaz = observer.from_altaz(alt_degrees=alt_arr, az_degrees=az_arr) #Creates sky direction for each alt/az pair
+    ra1, dec1, _ = altaz.radec() #Convert to equatorial coordinates
+    return projection(earth.at(t).observe(Star(ra=ra1, dec=dec1)))
+ 
+def plot_alt_rings(ax, step=10, label_az=0):
+    az_all = np.linspace(0, 360, 361)
+    for alt in range(0, 90, step):
+        x1, y1 = altaz_to_xy(alt, az_all) #converting whole ring to chart coordinates
+        ax.plot(x1, y1, linestyle=':', color='gray', linewidth=0.8)
+ 
+        lx, ly = altaz_to_xy(alt, label_az)
+        ax.text(float(lx), float(ly), f'{alt}°', fontsize=8, color='gray',
+                ha='center', va='bottom')
+ 
+#Altitudes at equal azimuth
+# Definitions
+def plot_az_spokes(ax, step=30):
+    alt_all = np.linspace(0, 90, 181)
+    for az in range(0, 360, step):
+        x2, y2 = altaz_to_xy(alt_all, az)
+        ax.plot(x2, y2, linestyle=':', color='gray', linewidth=0.8)
+ 
+        #lx, ly = altaz_to_xy(0, az)
+        #ax.text(1.06 * float(lx), 1.06 * float(ly), f'{az}°', fontsize=8,
+        #        color='gray', ha='center', va='center')
+ 
+ 
+ 
+#################################
+# Try the Zodiacal band
+#################################
+#Ecliptic is the apparent path of the sun, longitude is lam, latitude is beta
+def ecliptic_to_xy(lam_deg, beta_deg):
+    """ convert ecliptic lon/lat to chart x,y using the same projection as the stars """
+    eps = np.radians(23.4392911)               #obliquity of the ecliptic (J2000) (basically 23.5 lol)
+    #Convert angles to trig functions
+    lam = np.radians(lam_deg)
+    beta = np.radians(beta_deg)
+    #Convert ecliptic angles to 3D vectors
+    x = np.cos(beta) * np.cos(lam)
+    y = np.cos(beta) * np.sin(lam)
+    z = np.sin(beta)
+    #Rotate about x axis by obliquity - turn ecliptic coordinates into equatorial ones
+    y2 = y * np.cos(eps) - z * np.sin(eps)
+    z2 = y * np.sin(eps) + z * np.cos(eps)
+    #convert rotated vectors back into ra and dec
+    ra = np.degrees(np.arctan2(y2, x)) % 360
+    dec = np.degrees(np.arcsin(z2))
+    return projection(earth.at(t).observe(Star(ra_hours=ra / 15, dec_degrees=dec)))
+ 
+#band is 8 degrees either side of ecliptic
+def plot_zodiacal_band(ax, half_width=8):
+    #361 ecliptic longitudes for every degree covering the full circle
+    lam = np.linspace(0, 360, 361)
+    #3 lines projected - ecliptic centre, upper edge and lower edge
+    xe, ye = ecliptic_to_xy(lam, 0)
+    xu, yu = ecliptic_to_xy(lam, half_width)
+    xl, yl = ecliptic_to_xy(lam, -half_width)
+    #circle matches the horizon so it doesnt appear outside the circle.
+    clip = Circle((0, 0), 1, transform=ax.transData)
+    band = ax.fill(np.concatenate([xu, xl[::-1]]), np.concatenate([yu, yl[::-1]]),
+                   color='gold', alpha=0.15, linewidth=0)
+    for p in band:
+        p.set_clip_path(clip)
+    #Add the ecliptic in a dashed gold line
+    line, = ax.plot(xe, ye, linestyle='--', color='gold', linewidth=0.8)
+    line.set_clip_path(clip)
+
+
 # -------------------------------
 #   Plot
 # -------------------------------
 fig, ax = plt.subplots(figsize=(chart_size, chart_size))
 
 # sky colour based on time
-hour = int(str(time).split(' ')[1].split(':')[0])
-if hour < 6:
+# hour = int(str(time).split(' ')[1].split(':')[0])
+# if hour < 6:
+#     skycolour = '#000520'
+# elif 6 <= hour < 7:
+#     skycolour = "#060F3F"
+# elif 7 <= hour < 8:
+#     skycolour = "#202D77"
+# elif 8 <= hour < 16:
+#     skycolour = "#87CEEB"
+# elif 16 <= hour < 17:
+#     skycolour = "#202D77"
+# elif 17 <= hour < 18:
+#     skycolour = "#060F3F"
+# else:
+#     skycolour = '#000520'
+
+sundist = np.sqrt(sun_x**2 + sun_y**2)
+if sundist > 1.:
     skycolour = '#000520'
-elif 6 <= hour < 7:
-    skycolour = "#060F3F"
-elif 7 <= hour < 8:
+elif 0.9 < sundist < 1.:
     skycolour = "#202D77"
-elif 8 <= hour < 16:
-    skycolour = "#87CEEB"
-elif 16 <= hour < 17:
-    skycolour = "#202D77"
-elif 17 <= hour < 18:
-    skycolour = "#060F3F"
 else:
-    skycolour = '#000520'
+    skycolour = "#87CEEB"
 
 border = plt.Circle((0, 0), 1, color=skycolour, fill=True)
 ax.add_patch(border)
@@ -231,6 +316,17 @@ ax.scatter(stars['x'][bright_stars], stars['y'][bright_stars],
 horizon = Circle((0, 0), radius=1, transform=ax.transData)
 for col in ax.collections:
     col.set_clip_path(horizon)
+
+#Alt Az
+plot_alt_rings(ax)
+plot_az_spokes(ax)
+ 
+#Zenith
+ax.plot(0, 0, marker='+', color='red', markersize=12, label='Zenith')
+ax.set_aspect('equal')
+ 
+#zodiacal band
+plot_zodiacal_band(ax)
 
 # read image files
 sunimg = os.path.realpath("imgs/sun_visplot.png")
