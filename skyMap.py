@@ -428,7 +428,7 @@ ax.imshow(sun_image, extent=[sun_x-imgxfctr, sun_x+imgxfctr, sun_y-imgyfctr, sun
 ax.imshow(moon_image, extent=[moon_x-imgxfctr, moon_x+imgxfctr, moon_y-imgyfctr, moon_y+imgyfctr], aspect='auto', cmap='gray', zorder=4)
 
 
-ax.set_title(f"Sky Map | {date_formatted.split(' ')[0]}", fontsize=25)
+ax.set_title(rf"Sky Map $|$ {date_formatted} UTC", fontsize=25)
 
 
 # limits
