@@ -1,3 +1,4 @@
+#%% Input
 from astropy.coordinates import SkyCoord, EarthLocation, get_body
 
 
